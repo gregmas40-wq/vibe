@@ -1,0 +1,291 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><script>
+(function(){
+  var __k="6a693699-1082-4742-89ad-71f59b159c9c";
+  var __a=null;
+  var __preload=null;
+  if(!__k)return;
+  var _f=window.fetch;
+  // S3 URL → file_key 추출 후 __a 매핑 lookup → assets/ 로컬 경로 치환
+  // 응답에 새 signed URL이 와도 같은 file_key면 같은 assets/ → 영구 작동
+  function patchUrls(data){
+    if(!__a)return data;
+    try{
+      var s=JSON.stringify(data);
+      // 응답 안의 모든 S3 URL을 정규식으로 찾고, file_key 추출 → 매핑 lookup
+      s=s.replace(/https:\/\/prod-files-secure\.s3\.amazonaws\.com\/[^"\s<>]+/g,function(url){
+        var m=url.match(/\.amazonaws\.com\/([^?\\]+)/);
+        if(!m)return url;
+        var key=m[1].replace(/\\u002F/g,"/");
+        return __a[key]||url;
+      });
+      return JSON.parse(s);
+    }catch(e){return data;}
+  }
+  function callMisiso(method,path,body){
+    return _f("https://misiso.com/api/notion/deploy-proxy",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({deployKey:__k,path:path,method:method,body:body})
+    }).then(function(r){
+      var status=r.status;
+      return r.json().then(function(data){return {status:status,data:patchUrls(data)};});
+    });
+  }
+  // preload pattern — 페이지 로드와 병렬로 정적 fetch 호출 미리 시작
+  var __preloadCache={};
+  if(__preload){
+    for(var i=0;i<__preload.length;i++){
+      (function(c){
+        var key=c.method+":"+c.path+":"+(c.body?JSON.stringify(c.body):"");
+        __preloadCache[key]=callMisiso(c.method,c.path,c.body);
+      })(__preload[i]);
+    }
+  }
+  window.fetch=function(url,opts){
+    var u=typeof url==="string"?url:String(url);
+    if(!u.startsWith("/api/notion/"))return _f.apply(this,arguments);
+    var path=u.slice("/api/notion".length);
+    var method=(opts&&opts.method)||"GET";
+    var body;
+    try{body=opts&&opts.body?JSON.parse(opts.body):undefined;}catch(e){body=opts&&opts.body;}
+    var ck=method+":"+path+":"+(body?JSON.stringify(body):"");
+    var promise=__preloadCache[ck];
+    if(promise){delete __preloadCache[ck];}
+    else{promise=callMisiso(method,path,body);}
+    return promise.then(function(res){
+      return new Response(JSON.stringify(res.data),{
+        status:res.status,
+        headers:{"Content-Type":"application/json"}
+      });
+    });
+  };
+})();
+</script>
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://misiso.com" crossorigin/>
+<meta property="og:title" content="형주한의원브랜드"/>
+<meta property="og:description" content="무엇이 남는가"/>
+<title>형주한의원브랜드</title>
+<meta name="description" content="무엇이 남는가"/>
+<meta property="og:image" content="https://gregmas40-wq.github.io/vibe/og-image-00v78w6i.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:image" content="https://gregmas40-wq.github.io/vibe/og-image-00v78w6i.png"/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'6'%20fill%3D'%2310b981'%2F%3E%3Ctext%20x%3D'16'%20y%3D'22'%20text-anchor%3D'middle'%20font-size%3D'18'%20fill%3D'white'%20font-family%3D'sans-serif'%3EH%3C%2Ftext%3E%3C%2Fsvg%3E"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{
+  --bg:#0b1220;
+  --card:#111b2e;
+  --text:#eaf2ff;
+  --muted:#b7c4df;
+  --line:rgba(255,255,255,.10);
+  --brand:#10b981;
+  --brand2:#34d399;
+}
+
+*{ box-sizing:border-box; }
+body{
+  margin:0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans KR", sans-serif;
+  background:
+    radial-gradient(800px 400px at 20% 0%, rgba(16,185,129,.25), transparent 60%),
+    radial-gradient(900px 500px at 90% 10%, rgba(52,211,153,.18), transparent 55%),
+    var(--bg);
+  color:var(--text);
+}
+
+.wrap{
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 18px 40px;
+}
+
+.hero{
+  border:1px solid var(--line);
+  background: linear-gradient(180deg, rgba(17,27,46,.9), rgba(17,27,46,.55));
+  border-radius: 18px;
+  padding: 22px 18px;
+  margin-bottom: 14px;
+}
+
+.badge{
+  display:inline-block;
+  font-size:12px;
+  color:#052014;
+  background: linear-gradient(90deg, var(--brand), var(--brand2));
+  padding:6px 10px;
+  border-radius:999px;
+  font-weight:700;
+}
+
+h1{
+  margin: 12px 0 8px;
+  line-height:1.15;
+  font-size: 30px;
+  letter-spacing:-.3px;
+}
+.hl{
+  color: #052014;
+  background: linear-gradient(90deg, var(--brand), var(--brand2));
+  padding: 2px 10px;
+  border-radius: 10px;
+}
+
+.sub{
+  margin:0;
+  color: var(--muted);
+  line-height:1.5;
+}
+
+.card{
+  border:1px solid var(--line);
+  background: rgba(17,27,46,.75);
+  border-radius: 18px;
+  padding: 18px;
+  margin: 12px 0;
+}
+
+h2{
+  margin:0 0 10px;
+  font-size: 18px;
+  letter-spacing:-.2px;
+}
+
+.list{
+  margin:0;
+  padding-left: 18px;
+  color: var(--text);
+  line-height:1.7;
+}
+.list li{ margin: 6px 0; }
+
+.table{
+  border:1px solid var(--line);
+  border-radius: 14px;
+  overflow:hidden;
+}
+.tr{
+  display:grid;
+  grid-template-columns: 120px 1fr;
+  border-top:1px solid var(--line);
+}
+.tr:first-child{ border-top:none; }
+.tr.head{
+  background: rgba(16,185,129,.18);
+  font-weight: 800;
+}
+.td{
+  padding: 12px 12px;
+}
+.tr .td:first-child{
+  color: var(--muted);
+}
+
+.promise{
+  margin: 0;
+  padding-left: 18px;
+  line-height:1.7;
+}
+.promise li{ margin: 6px 0; }
+
+.btn{
+  margin-top: 12px;
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-weight: 800;
+  cursor: pointer;
+  color:#052014;
+  background: linear-gradient(90deg, var(--brand), var(--brand2));
+}
+
+.mini{
+  margin: 10px 0 0;
+  color: var(--muted);
+  min-height: 22px;
+}
+
+.footer{
+  margin-top: 18px;
+  text-align:center;
+  color: rgba(234,242,255,.55);
+  font-size: 12px;
+}
+</style>
+</head><body><rect width='32' height='32' rx='6' fill='%2310b981'/><text x='16' y='22' text-anchor='middle' font-size='18' fill='white' font-family='sans-serif'>형</text></svg>">
+
+<div class="wrap">
+  <header class="hero">
+    <p class="badge">초등학생도 이해하는 한 줄 소개</p>
+    <h1>형주한의원은<br><span class="hl">“치료되는 좋은 경험”</span>을 만들어요</h1>
+    <p class="sub">
+      사람을 “치료”만 하는 곳이 아니라,<br>
+      더 나은 삶을 살 수 있게 돕는 곳이에요.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>1) 우리가 하는 일 (아주 쉽게)</h2>
+    <ul class="list">
+      <li>아픈 곳을 낫게 도와줘요.</li>
+      <li>몸이 좋아지는 과정이 편안하게 느껴지게 도와줘요.</li>
+      <li>좋아진 몸으로 일상(학교/일/운동/잠)을 더 잘 하게 도와줘요.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>2) 예전 생각 vs 지금 생각</h2>
+    <div class="table">
+      <div class="tr head">
+        <div class="td">구분</div>
+        <div class="td">한 문장</div>
+      </div>
+      <div class="tr">
+        <div class="td">기존</div>
+        <div class="td">우리는 <b>치료하는 사람들</b></div>
+      </div>
+      <div class="tr">
+        <div class="td">새롭게</div>
+        <div class="td">우리는 <b>치료되는 경험</b>을 제공하고, <b>더 나은 삶</b>을 돕는다</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3) “치료되는 경험”이 뭐예요?</h2>
+    <ul class="list">
+      <li><b>쉽게 설명</b>해요 (어려운 말 말고, 알아듣게!)</li>
+      <li><b>안심</b>돼요 (무섭지 않게)</li>
+      <li>다음에 뭘 하면 되는지 <b>딱 보여요</b> (한눈에 정리)</li>
+      <li>좋아지는 걸 <b>느낄 수 있어요</b> (기록/체크)</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>4) 우리가 꼭 지키는 3가지 약속</h2>
+    <ol class="promise">
+      <li><b>쉽게 설명하기</b></li>
+      <li><b>안심하게 만들기</b></li>
+      <li><b>더 나은 삶까지 연결하기</b></li>
+    </ol>
+
+    <button class="btn" id="btnPrint">한 줄 요약 보기</button>
+    <p class="mini" id="oneLine" aria-live="polite"></p>
+  </section>
+
+  <footer class="footer">
+    <p>© 형주한의원</p>
+  </footer>
+</div><script>
+const btn = document.getElementById('btnPrint');
+const oneLine = document.getElementById('oneLine');
+
+btn.addEventListener('click', () => {
+  oneLine.textContent =
+    "한 줄 요약: 형주한의원은 ‘치료되는 좋은 경험’으로 더 나은 삶을 돕습니다.";
+});
+</script>
+</body></html>
